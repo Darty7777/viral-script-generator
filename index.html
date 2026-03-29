@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viral Script Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08080a;
+    --surface: rgba(255,255,255,0.03);
+    --surface-hover: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.07);
+    --border-hover: rgba(255,255,255,0.14);
+    --text: #f0f0f0;
+    --text-dim: rgba(255,255,255,0.5);
+    --text-muted: rgba(255,255,255,0.3);
+    --accent-orange: #ff6b35;
+    --accent-pink: #ff3366;
+    --accent-purple: #a855f7;
+    --gradient: linear-gradient(135deg, var(--accent-orange), var(--accent-pink));
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+  body::before {
+    content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  .app { position: relative; z-index: 1; max-width: 640px; margin: 0 auto; padding: 0 20px 60px; }
+  .header {
+    padding: 28px 0 24px; display: flex; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-icon {
+    width: 42px; height: 42px; background: var(--gradient);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
+  .header p { font-size: 11px; color: var(--text-muted); font-family: 'Space Mono', monospace; margin-top: 2px; }
+  .key-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-dim);
+    border-radius: 8px; padding: 7px 14px; font-size: 11px; font-weight: 600;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s;
+  }
+  .key-btn:hover { background: var(--surface-hover); border-color: var(--border-hover); }
+
+  .setup { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 70vh; text-align: center; }
+  .setup-icon { font-size: 56px; margin-bottom: 18px; }
+  .setup h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+  .setup .sub { color: var(--text-muted); font-size: 13px; margin-bottom: 36px; }
+  .setup-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 28px; width: 100%; max-width: 420px; text-align: left; }
+
+  label { display: block; color: var(--text-dim); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; font-family: 'Space Mono', monospace; }
+  input[type="password"], textarea {
+    width: 100%; background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text); font-size: 14px;
+    font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus { border-color: var(--border-hover); }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+  textarea { resize: vertical; line-height: 1.6; }
+
+  .btn-primary {
+    width: 100%; background: var(--gradient); color: #fff; border: none;
+    border-radius: 12px; padding: 14px 0; font-size: 15px; font-weight: 800;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-primary:disabled { background: var(--surface); color: var(--text-muted); cursor: not-allowed; }
+  .hint { color: var(--text-muted); font-size: 11px; margin-top: 14px; text-align: center; }
+
+  .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 12px; padding: 4px; margin-bottom: 24px; }
+  .tab { flex: 1; background: transparent; border: none; border-radius: 10px; padding: 10px 0; color: var(--text-dim); font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .tab.active { background: var(--surface-hover); color: var(--text); }
+
+  .input-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 14px; }
+  .platforms { display: flex; gap: 8px; margin-bottom: 10px; }
+  .platform-btn { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 8px; cursor: pointer; text-align: center; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .platform-btn.active { background: rgba(255,107,53,0.1); border-color: rgba(255,107,53,0.3); }
+  .platform-btn .icon { font-size: 22px; margin-bottom: 4px; }
+  .platform-btn .name { font-size: 12px; font-weight: 700; color: var(--text-dim); }
+  .platform-btn.active .name { color: var(--accent-orange); }
+  .platform-btn .dur { font-size: 10px; color: var(--text-muted); margin-top: 2px; }
+
+  .tones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+  .tone-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 11px 14px; cursor: pointer; text-align: left; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .tone-btn.active { background: rgba(255,51,102,0.1); border-color: rgba(255,51,102,0.3); }
+  .tone-btn .name { font-size: 13px; font-weight: 700; color: var(--text-dim); }
+  .tone-btn.active .name { color: var(--accent-pink); }
+  .tone-btn .desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.15); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error { margin-top: 16px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 12px; padding: 12px 16px; color: #ef4444; font-size: 13px; }
+
+  .result { margin-top: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 26px; animation: fadeUp 0.45s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+  .result-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+  .result-header h3 { font-size: 12px; font-weight: 800; color: var(--text-dim); letter-spacing: 1.5px; font-family: 'Space Mono', monospace; }
+  .copy-btn { background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .copy-btn:hover { border-color: var(--border-hover); color: var(--text); }
+
+  .section { margin-bottom: 18px; }
+  .section-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; margin-bottom: 8px; font-family: 'Space Mono', monospace; }
+  .section-label.hook { color: var(--accent-orange); }
+  .section-label.script { color: var(--accent-pink); }
+  .section-label.cta { color: var(--accent-purple); }
+  .hook-text { font-size: 17px; font-weight: 700; line-height: 1.5; }
+  .script-text { font-size: 15px; line-height: 1.8; color: rgba(255,255,255,0.85); }
+  .cta-text { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.65); font-style: italic; }
+  .result-meta { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; gap: 18px; color: var(--text-muted); font-size: 12px; font-family: 'Space Mono', monospace; }
+
+  .stream-preview { margin-top: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; color: rgba(255,255,255,0.7); font-size: 14px; line-height: 1.8; white-space: pre-wrap; max-height: 400px; overflow-y: auto; }
+  .cursor { display: inline-block; width: 2px; height: 16px; background: var(--accent-orange); margin-left: 2px; vertical-align: text-bottom; animation: blink 0.8s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .history-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 14px; transition: all 0.2s; }
+  .history-card:hover { border-color: var(--border-hover); }
+  .history-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .history-tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .tag { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .tag-platform { background: var(--gradient); color: #fff; }
+  .tag-tone { background: rgba(255,255,255,0.08); color: var(--text-dim); }
+  .tag-dur { color: var(--text-muted); font-size: 11px; }
+  .history-idea { color: var(--text-muted); font-size: 12px; }
+  .card-actions { display: flex; gap: 6px; }
+  .card-btn { background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-dim); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .card-btn:hover { border-color: var(--border-hover); }
+  .card-btn.delete { color: var(--text-muted); padding: 6px 10px; }
+  .history-meta { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; color: var(--text-muted); font-size: 11px; }
+  .empty { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .clear-btn { background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); color: #ef4444; border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SETUP -->
+  <div id="setup-screen" class="setup">
+    <div class="setup-icon">🎬</div>
+    <h2>Viral Script Generator</h2>
+    <p class="sub">South Park storytelling methode × AI</p>
+    <div class="setup-card">
+      <label>Claude API Key</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." style="margin-bottom:16px">
+      <button class="btn-primary" onclick="saveApiKey()">Start →</button>
+    </div>
+    <p class="hint">Je key wordt alleen lokaal in je browser opgeslagen.</p>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main-app" class="hidden">
+    <div class="header">
+      <div class="header-left">
+        <div class="header-icon">⚡</div>
+        <div><h1>Viral Script Generator</h1><p>SOUTH PARK × AI</p></div>
+      </div>
+      <button class="key-btn" onclick="changeApiKey()">API Key wijzigen</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tab-generate" onclick="switchTab('generate')">✍️ Genereer</button>
+      <button class="tab" id="tab-history" onclick="switchTab('history')">📁 Geschiedenis (<span id="history-count">0</span>)</button>
+    </div>
+
+    <div id="panel-generate">
+      <div class="input-card">
+        <label>Video idee</label>
+        <textarea id="idea-input" rows="3" placeholder="Bijv: Waarom 99% van de creators faalt op social media..."></textarea>
+      </div>
+      <div class="platforms">
+        <div class="platform-btn active" data-platform="tiktok" onclick="selectPlatform(this)"><div class="icon">♪</div><div class="name">TikTok</div><div class="dur">15-60s</div></div>
+        <div class="platform-btn" data-platform="reels" onclick="selectPlatform(this)"><div class="icon">📸</div><div class="name">Reels</div><div class="dur">15-90s</div></div>
+        <div class="platform-btn" data-platform="shorts" onclick="selectPlatform(this)"><div class="icon">▶</div><div class="name">Shorts</div><div class="dur">15-60s</div></div>
+      </div>
+      <div class="tones">
+        <div class="tone-btn active" data-tone="provocerend" onclick="selectTone(this)"><div class="name">🔥 Provocerend</div><div class="desc">Confronterend, in-your-face</div></div>
+        <div class="tone-btn" data-tone="grappig" onclick="selectTone(this)"><div class="name">😂 Grappig</div><div class="desc">Humor, ironie, zelfspot</div></div>
+        <div class="tone-btn" data-tone="serieus" onclick="selectTone(this)"><div class="name">🎯 Serieus</div><div class="desc">Professioneel, waardevol</div></div>
+        <div class="tone-btn" data-tone="inspirerend" onclick="selectTone(this)"><div class="name">✨ Inspirerend</div><div class="desc">Motiverend, empowerment</div></div>
+      </div>
+      <button class="btn-primary" id="generate-btn" onclick="generateScript()">⚡ Genereer Viral Script</button>
+      <div id="error-box" class="error hidden"></div>
+      <div id="stream-box" class="stream-preview hidden"><span id="stream-text"></span><span class="cursor"></span></div>
+      <div id="result-box" class="result hidden"></div>
+    </div>
+
+    <div id="panel-history" class="hidden">
+      <div id="history-actions" style="display:flex;justify-content:flex-end;margin-bottom:16px" class="hidden">
+        <button class="clear-btn" onclick="clearHistory()">Wis alles</button>
+      </div>
+      <div id="history-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `Je bent een elite AI storytelling agent, gespecialiseerd in short form content.
+Jouw taak: schrijf extreem pakkende, virale scripts (15–60 seconden) gebaseerd op de "South Park storytelling methode".
+
+## SOUTH PARK STORYTELLING METHODE (STRIKT TOEPASSEN)
+Gebruik NOOIT simpele opeenvolging zoals "dit gebeurt en dan dit en dan dit".
+Gebruik ALTIJD:
+- "DIT gebeurt, MAAR..."
+- "DIT gebeurt, DAAROM..."
+- "DIT gebeurt, MAAR DAARDOOR..."
+
+Elke zin moet: of een probleem introduceren, of spanning verhogen, of een gevolg creëren.
+
+## STRUCTUUR (VERPLICHT)
+1. HOOK (0–3 sec) — Shock, nieuwsgierigheid of controverse. Max 1 zin.
+2. SETUP — Context van het probleem. Kort en duidelijk.
+3. ESCALATIE — Minimaal 3x MAAR/DAAROM/WAARDOOR ketens.
+4. CLIMAX — Grootste doorbraakmoment.
+5. RESOLUTIE/TWIST — Onverwachte draai OF waardevolle insight.
+6. CTA — Laat kijker reageren, liken of DM sturen.
+
+## SCHRIJFSTIJL
+- Kort, krachtig, spreektaal
+- Geen lange zinnen, geen vakjargon
+- Actief taalgebruik, directe aanspreking ("jij")
+- Elke zin moet een reden hebben om te bestaan
+
+## OUTPUT FORMAT (STRIKT)
+Geef EXACT dit format, niets anders:
+
+HOOK:
+[hook tekst]
+
+SCRIPT:
+[script tekst]
+
+CTA:
+[call to action tekst]`;
+
+const PLATFORMS = { tiktok:{label:'TikTok',duration:'15-60s'}, reels:{label:'Reels',duration:'15-90s'}, shorts:{label:'Shorts',duration:'15-60s'} };
+const TONES = { provocerend:{label:'🔥 Provocerend',desc:'Confronterend, in-your-face'}, grappig:{label:'😂 Grappig',desc:'Humor, ironie, zelfspot'}, serieus:{label:'🎯 Serieus',desc:'Professioneel, waardevol'}, inspirerend:{label:'✨ Inspirerend',desc:'Motiverend, empowerment'} };
+
+let apiKey='', selectedPlatform='tiktok', selectedTone='provocerend', scripts=[], isGenerating=false;
+
+function init(){
+  apiKey = localStorage.getItem('vsg-api-key')||'';
+  scripts = JSON.parse(localStorage.getItem('vsg-scripts')||'[]');
+  if(apiKey){ document.getElementById('setup-screen').classList.add('hidden'); document.getElementById('main-app').classList.remove('hidden'); }
+  updateHistoryCount();
+  document.getElementById('idea-input').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();generateScript();} });
+  document.getElementById('api-key-input').addEventListener('keydown',e=>{ if(e.key==='Enter')saveApiKey(); });
+}
+
+function saveApiKey(){ const k=document.getElementById('api-key-input').value.trim(); if(!k)return; apiKey=k; localStorage.setItem('vsg-api-key',k); document.getElementById('setup-screen').classList.add('hidden'); document.getElementById('main-app').classList.remove('hidden'); }
+function changeApiKey(){ localStorage.removeItem('vsg-api-key'); apiKey=''; document.getElementById('main-app').classList.add('hidden'); document.getElementById('setup-screen').classList.remove('hidden'); document.getElementById('api-key-input').value=''; }
+function selectPlatform(el){ document.querySelectorAll('.platform-btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); selectedPlatform=el.dataset.platform; }
+function selectTone(el){ document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); selectedTone=el.dataset.tone; }
+function switchTab(tab){ document.getElementById('tab-generate').classList.toggle('active',tab==='generate'); document.getElementById('tab-history').classList.toggle('active',tab==='history'); document.getElementById('panel-generate').classList.toggle('hidden',tab!=='generate'); document.getElementById('panel-history').classList.toggle('hidden',tab!=='history'); if(tab==='history')renderHistory(); }
+function updateHistoryCount(){ document.getElementById('history-count').textContent=scripts.length; }
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function countWords(t){ return t.split(/\s+/).filter(Boolean).length; }
+function estDur(t){ return Math.round(countWords(t)/2.5); }
+function parseScript(t){ const h=t.match(/HOOK:\s*([\s\S]*?)(?=\nSCRIPT:)/i), s=t.match(/SCRIPT:\s*([\s\S]*?)(?=\nCTA:)/i), c=t.match(/CTA:\s*([\s\S]*?)$/i); return{hook:h?h[1].trim():'',script:s?s[1].trim():'',cta:c?c[1].trim():'',raw:t}; }
+
+async function generateScript(){
+  const idea=document.getElementById('idea-input').value.trim();
+  if(!idea||isGenerating)return;
+  isGenerating=true;
+  const btn=document.getElementById('generate-btn');
+  btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Script wordt gegenereerd...';
+  const errorBox=document.getElementById('error-box'), streamBox=document.getElementById('stream-box'), streamTextEl=document.getElementById('stream-text'), resultBox=document.getElementById('result-box');
+  errorBox.classList.add('hidden'); resultBox.classList.add('hidden'); streamBox.classList.remove('hidden'); streamTextEl.textContent='';
+
+  const plat=PLATFORMS[selectedPlatform], tone=TONES[selectedTone];
+  const userPrompt=`Genereer 1 viral short form script over: "${idea}"\n\nPlatform: ${plat.label} (${plat.duration})\nTone-of-voice: ${tone.label} — ${tone.desc}\n\nPas de South Park methode strikt toe. Maak het ${selectedTone}. Houd het binnen ${plat.duration}.`;
+
+  try{
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20241022',max_tokens:800,stream:true,system:SYSTEM_PROMPT,messages:[{role:'user',content:userPrompt}]})
+    });
+    if(!res.ok){ const e=await res.json().catch(()=>({})); throw new Error(e.error?.message||'API fout ('+res.status+')'); }
+
+    const reader=res.body.getReader(), decoder=new TextDecoder();
+    let full='', buffer='';
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const lines=buffer.split('\n'); buffer=lines.pop()||'';
+      for(const line of lines){
+        if(line.startsWith('data: ')){
+          const j=line.slice(6).trim();
+          if(j==='[DONE]')continue;
+          try{ const ev=JSON.parse(j); if(ev.type==='content_block_delta'&&ev.delta?.type==='text_delta'){full+=ev.delta.text;streamTextEl.textContent=full;streamBox.scrollTop=streamBox.scrollHeight;} }catch(e){}
+        }
+      }
+    }
+
+    streamBox.classList.add('hidden');
+    if(full){
+      showResult(full);
+      scripts.unshift({idea,tone:tone.label,platform:selectedPlatform,result:full,timestamp:Date.now()});
+      if(scripts.length>50)scripts=scripts.slice(0,50);
+      localStorage.setItem('vsg-scripts',JSON.stringify(scripts));
+      updateHistoryCount();
+    }
+  }catch(err){
+    streamBox.classList.add('hidden');
+    errorBox.textContent=err.message||'Er ging iets mis. Check je API key.';
+    errorBox.classList.remove('hidden');
+  }finally{
+    isGenerating=false; btn.disabled=false; btn.innerHTML='⚡ Genereer Viral Script';
+  }
+}
+
+function copyText(i){
+  const text = typeof i==='number' ? scripts[i].result : i;
+  navigator.clipboard.writeText(text);
+}
+
+function showResult(text){
+  const p=parseScript(text), full=p.hook+' '+p.script+' '+p.cta, box=document.getElementById('result-box');
+  box.innerHTML=`
+    <div class="result-header"><h3>RESULTAAT</h3><button class="copy-btn" onclick="navigator.clipboard.writeText(scripts[0].result)">📋 Kopieer alles</button></div>
+    ${p.hook?`<div class="section"><div class="section-label hook">HOOK</div><div class="hook-text">${esc(p.hook)}</div></div>`:''}
+    ${p.script?`<div class="section"><div class="section-label script">SCRIPT</div><div class="script-text">${esc(p.script)}</div></div>`:''}
+    ${p.cta?`<div class="section"><div class="section-label cta">CTA</div><div class="cta-text">${esc(p.cta)}</div></div>`:''}
+    <div class="result-meta"><span>~${estDur(full)}s</span><span>${countWords(full)} woorden</span></div>`;
+  box.classList.remove('hidden');
+}
+
+function renderHistory(){
+  const list=document.getElementById('history-list'), acts=document.getElementById('history-actions');
+  if(!scripts.length){ acts.classList.add('hidden'); list.innerHTML='<div class="empty"><div class="empty-icon">📂</div><p>Nog geen scripts gegenereerd</p></div>'; return; }
+  acts.classList.remove('hidden');
+  list.innerHTML=scripts.map((s,i)=>{
+    const p=parseScript(s.result), full=p.hook+' '+p.script+' '+p.cta, dur=estDur(full);
+    const date=new Date(s.timestamp).toLocaleDateString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    return`<div class="history-card">
+      <div class="history-card-header"><div>
+        <div class="history-tags"><span class="tag tag-platform">${s.platform.toUpperCase()}</span><span class="tag tag-tone">${esc(s.tone)}</span><span class="tag-dur">~${dur}s</span></div>
+        <div class="history-idea">${esc(s.idea.length>70?s.idea.slice(0,70)+'...':s.idea)}</div>
+      </div><div class="card-actions"><button class="card-btn" onclick="copyText(${i})">Kopieer</button><button class="card-btn delete" onclick="deleteScript(${i})">✕</button></div></div>
+      ${p.hook?`<div class="section"><div class="section-label hook">HOOK</div><div style="color:#fff;font-size:15px;font-weight:600;line-height:1.5">${esc(p.hook)}</div></div>`:''}
+      ${p.script?`<div class="section"><div class="section-label script">SCRIPT</div><div style="color:rgba(255,255,255,0.85);font-size:14px;line-height:1.7">${esc(p.script)}</div></div>`:''}
+      ${p.cta?`<div class="section"><div class="section-label cta">CTA</div><div style="color:rgba(255,255,255,0.65);font-size:14px;line-height:1.5;font-style:italic">${esc(p.cta)}</div></div>`:''}
+      <div class="history-meta"><span>${date}</span><span>${countWords(full)} woorden</span></div></div>`;
+  }).join('');
+}
+
+function deleteScript(i){ scripts.splice(i,1); localStorage.setItem('vsg-scripts',JSON.stringify(scripts)); updateHistoryCount(); renderHistory(); }
+function clearHistory(){ scripts=[]; localStorage.setItem('vsg-scripts',JSON.stringify(scripts)); updateHistoryCount(); renderHistory(); }
+
+init();
+</script>
+</body>
+</html>
